@@ -168,6 +168,7 @@ export interface CmsState {
   previewZoom: number
   sidebarHidden: boolean
   propertiesHidden: boolean
+  customVariables: BuilderVariable[]
 }
 
 export interface CanvasPreset {
@@ -193,10 +194,14 @@ export interface SidebarConfig {
 
 export type CanvasHeightMode = 'flexible' | 'fixed'
 
+export const VARIABLE_TYPES = ['text', 'number', 'money', 'date'] as const
+export type VariableType = (typeof VARIABLE_TYPES)[number]
+
 export interface BuilderVariable {
   value: string
   name: string
   desc: string
+  type?: VariableType
 }
 
 export interface BuilderConfig {

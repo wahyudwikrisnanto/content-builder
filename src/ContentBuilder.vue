@@ -121,6 +121,7 @@ watch(
       cms.state.canvasWidth,
       cms.state.canvasHeight,
       cms.state.flexibleHeight,
+      cms.state.customVariables,
     ] as const,
   () => {
     if (_loading) return
@@ -157,6 +158,17 @@ function onKey(e: KeyboardEvent): void {
     e.preventDefault()
     cms.selectAll()
     return
+  }
+  if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
+    if (cms.state.selectedId || cms.state.selectedIds.length) {
+      e.preventDefault()
+      const distance = e.shiftKey ? 10 : 1
+      cms.moveSelected(
+        e.key === 'ArrowLeft' ? -distance : e.key === 'ArrowRight' ? distance : 0,
+        e.key === 'ArrowUp' ? -distance : e.key === 'ArrowDown' ? distance : 0,
+      )
+      return
+    }
   }
   if (e.key === 'Delete' || e.key === 'Backspace') {
     if (cms.state.allSelected) {

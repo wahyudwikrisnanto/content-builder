@@ -4,7 +4,16 @@ import { clampPos, clampSize, maxElementBottom } from './bounds'
 import { renderCKEditorHtml } from './renderCKEditor'
 import { parseCKEditorHtml } from './importCKEditor'
 import { sanitizeDataAttributes } from './dataAttributes'
-import type { CmsElement, CmsState, ElementStyles, Guide, SidebarTab } from '../types'
+import { VARIABLE_TYPES } from '../types'
+import type {
+  BuilderVariable,
+  CmsElement,
+  CmsState,
+  ElementStyles,
+  Guide,
+  SidebarTab,
+  VariableType,
+} from '../types'
 
 const HISTORY_MAX = 49
 
@@ -29,6 +38,7 @@ const state = reactive<CmsState>({
   previewZoom: 1,
   sidebarHidden: false,
   propertiesHidden: false,
+  customVariables: [],
 })
 
 function snapshot(): void {
@@ -354,6 +364,32 @@ const actions = {
     state.elements.push(element)
     state.selectedId = element.id
     state.editingTextId = null
+  },
+  addCustomVariable(variable: BuilderVariable): boolean {
+    if (!variable.value) return false
+    state.customVariables.push(variable)
+    return true
+  },
+  removeCustomVariable(value: string): void {
+    state.customVariables = state.customVariables.filter((variable) => variable.value !== value)
+  },
+  moveSelected(dx: number, dy: number): void {
+    const ids = state.selectedIds.length
+      ? state.selectedIds
+      : state.selectedId
+        ? [state.selectedId]
+        : []
+    if (!ids.length) return
+    snapshot()
+    for (const id of ids) {
+      const index = findIdx(id)
+      if (index < 0) continue
+      const element = state.elements[index]
+      const next = { ...element, x: element.x + dx, y: element.y + dy }
+      const clamped = clampSize(next, state.canvasWidth, state.canvasHeight, state.flexibleHeight)
+      const position = clampInsideParent(next, { x: clamped.x, y: clamped.y })
+      state.elements[index] = { ...next, ...clamped, ...position }
+    }
   },
   updateElement(
     id: string,
@@ -1052,6 +1088,7 @@ const actions = {
         flexibleHeight: state.flexibleHeight,
       },
       elements: cloneEl(state.elements),
+      variables: state.customVariables.map((variable) => ({ ...variable })),
     }
     return JSON.stringify(payload, null, 2)
   },
@@ -1092,6 +1129,24 @@ const actions = {
     if (!data || typeof data !== 'object') return { ok: false, error: 'Bad payload' }
     if (!Array.isArray(data.elements)) return { ok: false, error: 'Missing elements array' }
 
+    const importedVariables = Array.isArray(data.variables)
+      ? (data.variables as unknown[]).flatMap((entry) => {
+          const item = entry as Partial<BuilderVariable> | null
+          if (!item || typeof item.value !== 'string' || !item.value) return []
+          const type = VARIABLE_TYPES.includes(item.type as VariableType)
+            ? (item.type as VariableType)
+            : undefined
+          return [
+            {
+              value: item.value,
+              name: typeof item.name === 'string' && item.name ? item.name : item.value,
+              desc: typeof item.desc === 'string' ? item.desc : 'Custom variable',
+              ...(type && { type }),
+            },
+          ]
+        })
+      : state.customVariables
+
     // Snapshot before mutation so user can undo
     state.history.push(cloneEl(state.elements))
     if (state.history.length > HISTORY_MAX) state.history.shift()
@@ -1116,6 +1171,8 @@ const actions = {
       else delete c.dataAttributes
       return c
     })
+    // Absent key = older payload; preserve existing custom variables.
+    state.customVariables = importedVariables
     state.selectedId = null
     state.editingTextId = null
     state.guides = []

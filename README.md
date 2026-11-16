@@ -27,7 +27,8 @@ Drag any combination of elements onto a resizable canvas:
 ## Features
 
 - **Drag & drop canvas** — freely position and resize every element
-- **Variables sidebar** — insert `{{value}}` placeholders into text elements
+- **Variables sidebar** — insert `{{value}}` placeholders into text and button elements
+- **Custom variables** — add your own variables (value, name, type) from the Variables tab; they are saved in the exported JSON
 - **Properties panel** — live controls for font, color, border, spacing, and more
 - **Snap guides** — alignment guides for precision layout
 - **Undo / Redo** — 49-step history, nothing is lost
@@ -92,6 +93,43 @@ app/
 | `Ctrl+D`                  | Duplicate selected element                 |
 | `Delete` / `Backspace`    | Delete selected element                    |
 | `Escape`                  | Deselect / close preview / exit fullscreen |
+
+---
+
+## Variables
+
+Variables are `{{value}}` placeholders inserted into text and button content. There are two sources:
+
+| Source       | Defined by                    | Persisted                    |
+| ------------ | ----------------------------- | ---------------------------- |
+| **Config**   | `config.variables` prop       | No, supplied by the host app |
+| **Custom**   | Variables tab → "New variable" | Yes, in the exported JSON    |
+
+```ts
+interface BuilderVariable {
+  value: string // token inside {{ }}, e.g. "customer_name"
+  name: string // label shown on the card, defaults to value
+  desc: string
+  type?: 'text' | 'number' | 'money' | 'date' // label only, no formatting applied
+}
+```
+
+`value` must start with a letter or `_` and may contain letters, digits, `_`, `.` and `-`. It must be unique across config and custom variables.
+
+Custom variables are written to a top-level `variables` array. Passing that JSON back through `v-model` restores them, so a saved design can be reopened and edited:
+
+```jsonc
+{
+  "version": 2,
+  "canvas": { "width": 1200, "height": 900, "flexibleHeight": true },
+  "elements": [],
+  "variables": [
+    { "value": "order_total", "name": "Order total", "desc": "Custom variable", "type": "money" },
+  ],
+}
+```
+
+JSON without a `variables` key leaves the current custom variables unchanged. `ContentRenderer` and the HTML exports do not read `variables`, so `{{value}}` tokens render as written.
 
 ---
 

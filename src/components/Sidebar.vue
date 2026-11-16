@@ -13,6 +13,7 @@ import {
   buildElementContextItems,
   runElementContextAction,
 } from '../composables/useElementContextMenu'
+import { VARIABLE_TYPES } from '../types'
 import type {
   BuilderVariable,
   CmsElement,
@@ -20,6 +21,7 @@ import type {
   FactoryKey,
   SidebarTab,
   SidebarSection,
+  VariableType,
 } from '../types'
 
 const cms = useCms()
@@ -257,6 +259,41 @@ const selectedTextElement = computed(() => {
     : undefined
   return selected?.type === 'text' || selected?.type === 'button' ? selected : undefined
 })
+
+const allVariables = computed<BuilderVariable[]>(() => [
+  ...(config.variables ?? []),
+  ...cms.state.customVariables,
+])
+const newVariableValue = ref('')
+const newVariableLabel = ref('')
+const newVariableType = ref<VariableType>('text')
+const VARIABLE_NAME = /^[A-Za-z_][\w.-]*$/
+
+const newVariableError = computed(() => {
+  const value = newVariableValue.value.trim()
+  if (!value) return ''
+  if (!VARIABLE_NAME.test(value)) return 'Use letters, digits, _ . - (no leading digit)'
+  return allVariables.value.some((variable) => variable.value === value) ? 'Already exists' : ''
+})
+
+function isCustomVariable(value: string): boolean {
+  return cms.state.customVariables.some((variable) => variable.value === value)
+}
+
+function addVariable(): void {
+  if (newVariableError.value) return
+  const value = newVariableValue.value.trim()
+  const added = cms.addCustomVariable({
+    value,
+    name: newVariableLabel.value.trim() || value,
+    desc: 'Custom variable',
+    type: newVariableType.value,
+  })
+  if (!added) return
+  newVariableValue.value = ''
+  newVariableLabel.value = ''
+  newVariableType.value = 'text'
+}
 
 function insertVariable(variable: BuilderVariable): void {
   const text = `{{${variable.value}}}`
@@ -538,22 +575,82 @@ const presetColor = (s: CSSProperties): string => (s.color as string) || '#222'
       </div>
 
       <div v-else-if="cms.state.sidebarTab === 'variables'">
-        <div v-if="!config.variables?.length" class="empty-panel">
+        <form class="variable-add" @submit.prevent="addVariable">
+          <div class="variable-add-title">New variable</div>
+          <label class="variable-field">
+            <span class="variable-field-label">Value</span>
+            <input
+              v-model="newVariableValue"
+              :class="['variable-field-input', { invalid: newVariableError }]"
+              type="text"
+              placeholder="customer_name"
+              autocomplete="off"
+              spellcheck="false"
+            />
+            <span v-if="newVariableError" class="variable-field-error">{{ newVariableError }}</span>
+          </label>
+          <label class="variable-field">
+            <span class="variable-field-label">Name</span>
+            <input
+              v-model="newVariableLabel"
+              class="variable-field-input"
+              type="text"
+              placeholder="Customer name"
+              autocomplete="off"
+            />
+          </label>
+          <div class="variable-field">
+            <span class="variable-field-label">Type</span>
+            <div class="variable-type-group" role="radiogroup">
+              <button
+                v-for="type in VARIABLE_TYPES"
+                :key="type"
+                type="button"
+                role="radio"
+                :aria-checked="newVariableType === type"
+                :class="['variable-type-option', { active: newVariableType === type }]"
+                @click="newVariableType = type"
+              >
+                {{ type }}
+              </button>
+            </div>
+          </div>
+          <button
+            class="variable-add-submit"
+            type="submit"
+            :disabled="!newVariableValue.trim() || !!newVariableError"
+          >
+            <Icon name="plus" :size="14" />
+            Add variable
+          </button>
+        </form>
+        <div v-if="!allVariables.length" class="empty-panel">
           <Icon name="braces" :size="28" :style="{ opacity: 0.3 }" />
-          <p>No variables configured</p>
+          <p>No variables yet</p>
         </div>
-        <button
-          v-for="variable in config.variables"
-          v-else
-          :key="variable.value"
-          class="variable-card"
-          :disabled="!!selectedTextElement && selectedTextElement.locked"
-          @click="insertVariable(variable)"
-        >
-          <span class="variable-card-name">{{ variable.name }}</span>
-          <span class="text-style-desc">{{ variable.desc }}</span>
-          <span class="variable-card-value">{{ `\{\{${variable.value}\}\}` }}</span>
-        </button>
+        <div v-for="variable in allVariables" :key="variable.value" class="variable-row">
+          <button
+            class="variable-card"
+            :disabled="!!selectedTextElement && selectedTextElement.locked"
+            @click="insertVariable(variable)"
+          >
+            <span class="variable-card-name">
+              {{ variable.name }}
+              <span v-if="variable.type" class="variable-card-type">{{ variable.type }}</span>
+            </span>
+            <span class="text-style-desc">{{ variable.desc }}</span>
+            <span class="variable-card-value">{{ `\{\{${variable.value}\}\}` }}</span>
+            <span
+              v-if="isCustomVariable(variable.value)"
+              class="variable-card-delete"
+              role="button"
+              title="Remove variable"
+              @click.stop="cms.removeCustomVariable(variable.value)"
+            >
+              <Icon name="trash" :size="13" />
+            </span>
+          </button>
+        </div>
       </div>
     </div>
     <CanvasContextMenu

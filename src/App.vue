@@ -119,8 +119,10 @@ const config: BuilderConfig = {
     { label: 'Mobile', w: 375, h: 812 },
     { label: 'Email', w: 600, h: 800 },
   ],
+  // Fixed variables supplied by the host. Users can add more in the Variables tab;
+  // those land in the v-model JSON under `variables` and reload with it.
   variables: [
-    { value: 'customer_name', name: 'Customer name', desc: 'The recipient name' },
+    { value: 'customer_name', name: 'Customer name', desc: 'The recipient name', type: 'text' },
   ],
   dataAttributeSuggestions: [
     'redirect',

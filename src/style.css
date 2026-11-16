@@ -515,7 +515,117 @@
   color: var(--cb-text-3);
 }
 
+.cb-root .variable-add {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  margin-bottom: 12px;
+  border: 1px solid var(--cb-border);
+  border-radius: var(--cb-r);
+  background: var(--cb-bg-hover);
+}
+.cb-root .variable-add-title {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--cb-text-2);
+}
+.cb-root .variable-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.cb-root .variable-field-label {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--cb-text-2);
+}
+.cb-root .variable-field-input {
+  width: 100%;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--cb-border);
+  border-radius: var(--cb-r-sm);
+  background: var(--cb-bg-panel);
+  color: var(--cb-text-1);
+  font: inherit;
+  font-size: 12.5px;
+  outline: none;
+  transition:
+    border-color 0.12s,
+    box-shadow 0.12s;
+}
+.cb-root .variable-field-input::placeholder {
+  color: var(--cb-text-3);
+}
+.cb-root .variable-field-input:focus {
+  border-color: var(--cb-selection);
+  box-shadow: 0 0 0 3px var(--cb-selection-light);
+}
+.cb-root .variable-field-input.invalid {
+  border-color: #ef4444;
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.1);
+}
+.cb-root .variable-field-error {
+  font-size: 11px;
+  color: #ef4444;
+}
+.cb-root .variable-type-group {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  padding: 2px;
+  border: 1px solid var(--cb-border);
+  border-radius: var(--cb-r-sm);
+  background: var(--cb-bg-panel);
+}
+.cb-root .variable-type-option {
+  height: 26px;
+  border: none;
+  border-radius: 4px;
+  background: none;
+  color: var(--cb-text-2);
+  font: inherit;
+  font-size: 11.5px;
+  text-transform: capitalize;
+  cursor: pointer;
+  transition: all 0.12s;
+}
+.cb-root .variable-type-option:hover:not(.active) {
+  color: var(--cb-text-1);
+  background: var(--cb-bg-hover);
+}
+.cb-root .variable-type-option.active {
+  background: var(--cb-accent);
+  color: #fff;
+  font-weight: 500;
+}
+.cb-root .variable-add-submit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 32px;
+  border: none;
+  border-radius: var(--cb-r-sm);
+  background: var(--cb-accent);
+  color: #fff;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: opacity 0.12s;
+}
+.cb-root .variable-add-submit:hover:not(:disabled) {
+  opacity: 0.88;
+}
+.cb-root .variable-add-submit:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
 .cb-root .variable-card {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -541,6 +651,30 @@
 .cb-root .variable-card-name {
   font-size: 13px;
   font-weight: 600;
+}
+.cb-root .variable-card-type {
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--cb-bg-active);
+  color: var(--cb-text-2);
+  font-size: 10px;
+  font-weight: 500;
+}
+.cb-root .variable-card-delete {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 4px;
+  color: #ef4444;
+}
+.cb-root .variable-card-delete:hover {
+  background: rgba(239, 68, 68, 0.12);
 }
 .cb-root .variable-card-value {
   font-family: monospace;
