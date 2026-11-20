@@ -267,12 +267,12 @@ const allVariables = computed<BuilderVariable[]>(() => [
 const newVariableValue = ref('')
 const newVariableLabel = ref('')
 const newVariableType = ref<VariableType>('text')
-const VARIABLE_NAME = /^[A-Za-z_][\w.-]*$/
+const VARIABLE_NAME = /^[a-z_]+$/
 
 const newVariableError = computed(() => {
   const value = newVariableValue.value.trim()
   if (!value) return ''
-  if (!VARIABLE_NAME.test(value)) return 'Use letters, digits, _ . - (no leading digit)'
+  if (!VARIABLE_NAME.test(value)) return 'Use lowercase letters and underscores only'
   return allVariables.value.some((variable) => variable.value === value) ? 'Already exists' : ''
 })
 
