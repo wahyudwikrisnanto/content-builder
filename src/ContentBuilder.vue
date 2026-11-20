@@ -80,6 +80,7 @@ function exitOwnedFullscreen(): void {
 // Load initial content once on mount
 onMounted(() => {
   fullscreenPortalRoot.value = rootRef.value
+  cms.resetState()
   // Apply canvas height mode from config before loading content
   if (props.config?.canvasHeightMode === 'flexible') cms.state.flexibleHeight = true
   else if (props.config?.canvasHeightMode === 'fixed') cms.state.flexibleHeight = false
@@ -99,6 +100,7 @@ onMounted(() => {
 
 onUnmounted(() => {
   exitOwnedFullscreen()
+  cms.resetState()
   window.removeEventListener('keydown', onKey)
   document.removeEventListener('fullscreenchange', syncFullscreen)
 })

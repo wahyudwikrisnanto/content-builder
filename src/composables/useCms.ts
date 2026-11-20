@@ -17,7 +17,7 @@ import type {
 
 const HISTORY_MAX = 49
 
-const state = reactive<CmsState>({
+const createInitialState = (): CmsState => ({
   elements: [],
   selectedId: null,
   selectedIds: [],
@@ -40,6 +40,8 @@ const state = reactive<CmsState>({
   propertiesHidden: false,
   customVariables: [],
 })
+
+const state = reactive<CmsState>(createInitialState())
 
 function snapshot(): void {
   state.history.push(cloneEl(state.elements))
@@ -498,6 +500,9 @@ const actions = {
     state.selectedId = null
     state.selectedIds = []
     state.editingTextId = null
+  },
+  resetState(): void {
+    Object.assign(state, createInitialState())
   },
   deleteAll(): void {
     if (!state.elements.length || state.elements.some((e) => e.locked)) return
