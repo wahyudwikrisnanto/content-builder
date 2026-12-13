@@ -377,6 +377,13 @@ const actions = {
   removeCustomVariable(value: string): void {
     state.customVariables = state.customVariables.filter((variable) => variable.value !== value)
   },
+  updateCustomVariable(originalValue: string, variable: BuilderVariable): boolean {
+    if (!variable.value) return false
+    const index = state.customVariables.findIndex((v) => v.value === originalValue)
+    if (index === -1) return false
+    state.customVariables[index] = variable
+    return true
+  },
   moveSelected(dx: number, dy: number): void {
     const ids = state.selectedIds.length
       ? state.selectedIds

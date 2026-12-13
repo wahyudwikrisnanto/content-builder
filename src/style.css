@@ -624,6 +624,27 @@
   opacity: 0.35;
   cursor: not-allowed;
 }
+.cb-root .variable-add-actions {
+  display: flex;
+  gap: 8px;
+}
+.cb-root .variable-add-actions .variable-add-submit {
+  flex: 1;
+}
+.cb-root .variable-add-cancel {
+  height: 32px;
+  padding: 0 14px;
+  border: 1px solid var(--cb-border);
+  border-radius: var(--cb-r-sm);
+  background: transparent;
+  color: var(--cb-text-2);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.cb-root .variable-add-cancel:hover {
+  background: var(--cb-bg-active);
+}
 .cb-root .variable-card {
   position: relative;
   display: flex;
@@ -661,7 +682,8 @@
   font-size: 10px;
   font-weight: 500;
 }
-.cb-root .variable-card-delete {
+.cb-root .variable-card-delete,
+.cb-root .variable-card-edit {
   position: absolute;
   top: 8px;
   right: 8px;
@@ -675,6 +697,13 @@
 }
 .cb-root .variable-card-delete:hover {
   background: rgba(239, 68, 68, 0.12);
+}
+.cb-root .variable-card-edit {
+  right: 36px;
+  color: var(--cb-text-2);
+}
+.cb-root .variable-card-edit:hover {
+  background: var(--cb-bg-active);
 }
 .cb-root .variable-card-value {
   font-family: monospace;

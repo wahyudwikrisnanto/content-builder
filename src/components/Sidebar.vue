@@ -267,32 +267,50 @@ const allVariables = computed<BuilderVariable[]>(() => [
 const newVariableValue = ref('')
 const newVariableLabel = ref('')
 const newVariableType = ref<VariableType>('text')
+const editingVariableValue = ref<string | null>(null)
 const VARIABLE_NAME = /^[a-z_]+$/
 
 const newVariableError = computed(() => {
   const value = newVariableValue.value.trim()
   if (!value) return ''
   if (!VARIABLE_NAME.test(value)) return 'Use lowercase letters and underscores only'
-  return allVariables.value.some((variable) => variable.value === value) ? 'Already exists' : ''
+  const clash = allVariables.value.some((variable) => variable.value === value)
+  return clash && value !== editingVariableValue.value ? 'Already exists' : ''
 })
 
 function isCustomVariable(value: string): boolean {
   return cms.state.customVariables.some((variable) => variable.value === value)
 }
 
-function addVariable(): void {
+function resetVariableForm(): void {
+  editingVariableValue.value = null
+  newVariableValue.value = ''
+  newVariableLabel.value = ''
+  newVariableType.value = 'text'
+}
+
+function editVariable(variable: BuilderVariable): void {
+  editingVariableValue.value = variable.value
+  newVariableValue.value = variable.value
+  newVariableLabel.value = variable.name
+  newVariableType.value = variable.type ?? 'text'
+}
+
+function submitVariable(): void {
   if (newVariableError.value) return
   const value = newVariableValue.value.trim()
-  const added = cms.addCustomVariable({
+  if (!value) return
+  const variable: BuilderVariable = {
     value,
     name: newVariableLabel.value.trim() || value,
     desc: 'Custom variable',
     type: newVariableType.value,
-  })
-  if (!added) return
-  newVariableValue.value = ''
-  newVariableLabel.value = ''
-  newVariableType.value = 'text'
+  }
+  const saved = editingVariableValue.value
+    ? cms.updateCustomVariable(editingVariableValue.value, variable)
+    : cms.addCustomVariable(variable)
+  if (!saved) return
+  resetVariableForm()
 }
 
 function insertVariable(variable: BuilderVariable): void {
@@ -575,8 +593,10 @@ const presetColor = (s: CSSProperties): string => (s.color as string) || '#222'
       </div>
 
       <div v-else-if="cms.state.sidebarTab === 'variables'">
-        <form class="variable-add" @submit.prevent="addVariable">
-          <div class="variable-add-title">New variable</div>
+        <form class="variable-add" @submit.prevent="submitVariable">
+          <div class="variable-add-title">
+            {{ editingVariableValue ? 'Edit variable' : 'New variable' }}
+          </div>
           <label class="variable-field">
             <span class="variable-field-label">Value</span>
             <input
@@ -615,14 +635,24 @@ const presetColor = (s: CSSProperties): string => (s.color as string) || '#222'
               </button>
             </div>
           </div>
-          <button
-            class="variable-add-submit"
-            type="submit"
-            :disabled="!newVariableValue.trim() || !!newVariableError"
-          >
-            <Icon name="plus" :size="14" />
-            Add variable
-          </button>
+          <div class="variable-add-actions">
+            <button
+              class="variable-add-submit"
+              type="submit"
+              :disabled="!newVariableValue.trim() || !!newVariableError"
+            >
+              <Icon :name="editingVariableValue ? 'check' : 'plus'" :size="14" />
+              {{ editingVariableValue ? 'Save variable' : 'Add variable' }}
+            </button>
+            <button
+              v-if="editingVariableValue"
+              class="variable-add-cancel"
+              type="button"
+              @click="resetVariableForm"
+            >
+              Cancel
+            </button>
+          </div>
         </form>
         <div v-if="!allVariables.length" class="empty-panel">
           <Icon name="braces" :size="28" :style="{ opacity: 0.3 }" />
@@ -640,6 +670,15 @@ const presetColor = (s: CSSProperties): string => (s.color as string) || '#222'
             </span>
             <span class="text-style-desc">{{ variable.desc }}</span>
             <span class="variable-card-value">{{ `\{\{${variable.value}\}\}` }}</span>
+            <span
+              v-if="isCustomVariable(variable.value)"
+              class="variable-card-edit"
+              role="button"
+              title="Edit variable"
+              @click.stop="editVariable(variable)"
+            >
+              <Icon name="edit" :size="13" />
+            </span>
             <span
               v-if="isCustomVariable(variable.value)"
               class="variable-card-delete"

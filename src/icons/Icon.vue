@@ -66,6 +66,7 @@ const ICONS: Record<string, string> = {
   'align-center-v':      'lucide:align-center-vertical',
   'align-bottom-edge':   'lucide:align-end-vertical',
   'braces':              'lucide:braces',
+  'edit':                'lucide:pencil',
 }
 
 const icon = computed(() =>
