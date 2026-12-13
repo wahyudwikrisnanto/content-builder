@@ -43,6 +43,8 @@ const createInitialState = (): CmsState => ({
 
 const state = reactive<CmsState>(createInitialState())
 
+let clipboard: CmsElement[] = []
+
 function snapshot(): void {
   state.history.push(cloneEl(state.elements))
   if (state.history.length > HISTORY_MAX) state.history.shift()
@@ -931,6 +933,77 @@ const actions = {
     }
 
     state.selectedId = duplicatedRoot.id
+  },
+  copySelection(): void {
+    const ids = state.selectedIds.length
+      ? state.selectedIds
+      : state.selectedId
+        ? [state.selectedId]
+        : []
+    const roots = state.elements.filter((e) => ids.includes(e.id))
+    if (!roots.length) return
+
+    const collected: CmsElement[] = []
+    const collect = (parentId: string) => {
+      state.elements
+        .filter((e) => e.parentId === parentId)
+        .forEach((child) => {
+          collected.push(child)
+          collect(child.id)
+        })
+    }
+    roots.forEach((root) => {
+      collected.push(root)
+      collect(root.id)
+    })
+
+    clipboard = cloneEl(collected)
+  },
+  pasteSelection(): void {
+    if (!clipboard.length) return
+    snapshot()
+
+    const rootIds = new Set(
+      clipboard.filter((el) => !clipboard.some((other) => other.id === el.parentId)).map((el) => el.id),
+    )
+    const idMap = new Map<string, string>()
+    for (const el of clipboard) idMap.set(el.id, cmsUid())
+
+    const clones = clipboard.map((el) => {
+      const clone = cloneEl(el)
+      clone.id = idMap.get(el.id)!
+      clone.parentId = el.parentId && idMap.has(el.parentId) ? idMap.get(el.parentId)! : el.parentId
+
+      if (rootIds.has(el.id)) {
+        clone.x += 20
+        clone.y += 20
+        Object.assign(
+          clone,
+          clampSize(clone, state.canvasWidth, state.canvasHeight, state.flexibleHeight),
+        )
+      }
+      return clone
+    })
+
+    state.elements.push(...clones)
+
+    const pastedRootIds = clipboard
+      .map((el, i) => (rootIds.has(el.id) ? clones[i].id : null))
+      .filter((id): id is string => id !== null)
+    const parentsToReflow = new Set(
+      clones.filter((c) => c.parentId).map((c) => c.parentId as string),
+    )
+    parentsToReflow.forEach((parentId) => reflowFrame(parentId))
+
+    state.editingTextId = null
+    state.allSelected = false
+    if (pastedRootIds.length === 1) {
+      state.selectedId = pastedRootIds[0]
+      state.selectedIds = []
+    } else {
+      state.selectedId = null
+      state.selectedIds = pastedRootIds
+    }
   },
   toggleVisible(id: string): void {
     const i = findIdx(id)

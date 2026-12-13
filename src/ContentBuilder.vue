@@ -161,6 +161,16 @@ function onKey(e: KeyboardEvent): void {
     cms.selectAll()
     return
   }
+  if (e.key === 'c' && mod) {
+    e.preventDefault()
+    cms.copySelection()
+    return
+  }
+  if (e.key === 'v' && mod) {
+    e.preventDefault()
+    cms.pasteSelection()
+    return
+  }
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
     if (cms.state.selectedId || cms.state.selectedIds.length) {
       e.preventDefault()
