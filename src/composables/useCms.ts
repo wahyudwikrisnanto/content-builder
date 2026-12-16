@@ -45,8 +45,19 @@ const state = reactive<CmsState>(createInitialState())
 
 let clipboard: CmsElement[] = []
 
+function captureState(elements: CmsElement[] = state.elements): CmsState['history'][number] {
+  return { elements: cloneEl(elements), customVariables: state.customVariables.map((variable) => ({ ...variable })) }
+}
+
+function replaceVariableTokens(value: string, replacement: string): void {
+  const token = `{{${value}}}`
+  for (const element of state.elements) {
+    element.content = element.content.replaceAll(token, () => replacement)
+  }
+}
+
 function snapshot(): void {
-  state.history.push(cloneEl(state.elements))
+  state.history.push(captureState())
   if (state.history.length > HISTORY_MAX) state.history.shift()
   state.future = []
 }
@@ -371,16 +382,40 @@ const actions = {
   },
   addCustomVariable(variable: BuilderVariable): boolean {
     if (!variable.value) return false
+    snapshot()
     state.customVariables.push(variable)
     return true
   },
   removeCustomVariable(value: string): void {
+    if (!state.customVariables.some((variable) => variable.value === value)) return
+    snapshot()
+    const token = `{{${value}}}`
+    const emptyIds = new Set(state.elements
+      .filter((element) => (element.type === 'text' || element.type === 'button') &&
+        element.content.includes(token) && !element.content.replaceAll(token, '').trim())
+      .map((element) => element.id))
+    replaceVariableTokens(value, '')
+    if (emptyIds.size) {
+      const parentIds = new Set(state.elements
+        .filter((element) => emptyIds.has(element.id) && element.parentId)
+        .map((element) => element.parentId!))
+      state.elements = state.elements.filter((element) => !emptyIds.has(element.id))
+      if (state.selectedId && emptyIds.has(state.selectedId)) state.selectedId = null
+      if (state.editingTextId && emptyIds.has(state.editingTextId)) state.editingTextId = null
+      state.selectedIds = state.selectedIds.filter((id) => !emptyIds.has(id))
+      state.allSelected = false
+      parentIds.forEach((id) => reflowFrame(id))
+    }
     state.customVariables = state.customVariables.filter((variable) => variable.value !== value)
   },
   updateCustomVariable(originalValue: string, variable: BuilderVariable): boolean {
     if (!variable.value) return false
     const index = state.customVariables.findIndex((v) => v.value === originalValue)
     if (index === -1) return false
+    snapshot()
+    if (originalValue !== variable.value) {
+      replaceVariableTokens(originalValue, `{{${variable.value}}}`)
+    }
     state.customVariables[index] = variable
     return true
   },
@@ -823,7 +858,7 @@ const actions = {
     state.elements[i] = { ...state.elements[i], manualHeight: value }
   },
   pushSnapshot(prev: CmsElement[]): void {
-    state.history.push(prev)
+    state.history.push(captureState(prev))
     if (state.history.length > HISTORY_MAX) state.history.shift()
     state.future = []
   },
@@ -1180,9 +1215,7 @@ const actions = {
   importCKEditorHtml(html: string): { ok: boolean; error?: string } {
     try {
       const result = parseCKEditorHtml(html, state.canvasWidth)
-      state.history.push(cloneEl(state.elements))
-      if (state.history.length > HISTORY_MAX) state.history.shift()
-      state.future = []
+      snapshot()
       state.elements = result.elements
       state.canvasHeight = Math.max(state.canvasHeight, result.height)
       state.selectedId = null
@@ -1233,9 +1266,7 @@ const actions = {
       : state.customVariables
 
     // Snapshot before mutation so user can undo
-    state.history.push(cloneEl(state.elements))
-    if (state.history.length > HISTORY_MAX) state.history.shift()
-    state.future = []
+    snapshot()
 
     if (data.canvas && typeof data.canvas === 'object') {
       const c = data.canvas
@@ -1266,8 +1297,9 @@ const actions = {
   undo(): void {
     if (!state.history.length) return
     const prev = state.history.pop()!
-    state.future.unshift(cloneEl(state.elements))
-    state.elements = prev
+    state.future.unshift(captureState())
+    state.elements = prev.elements
+    state.customVariables = prev.customVariables
     state.selectedId = null
     state.selectedIds = []
     state.editingTextId = null
@@ -1275,8 +1307,9 @@ const actions = {
   redo(): void {
     if (!state.future.length) return
     const next = state.future.shift()!
-    state.history.push(cloneEl(state.elements))
-    state.elements = next
+    state.history.push(captureState())
+    state.elements = next.elements
+    state.customVariables = next.customVariables
     state.selectedId = null
     state.selectedIds = []
     state.editingTextId = null

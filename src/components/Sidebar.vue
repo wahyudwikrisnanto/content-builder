@@ -9,6 +9,7 @@ import Icon from '../icons/Icon.vue'
 import DragItem from './DragItem.vue'
 import CanvasContextMenu from './CanvasContextMenu.vue'
 import EditVariableModal from './EditVariableModal.vue'
+import DeleteVariableDialog from './DeleteVariableDialog.vue'
 import type { ContextMenuItem } from './CanvasContextMenu.vue'
 import {
   buildElementContextItems,
@@ -264,6 +265,7 @@ const allVariables = computed<BuilderVariable[]>(() => [
   ...cms.state.customVariables,
 ])
 const editingVariable = ref<BuilderVariable | null>(null)
+const variableToRemove = ref<string | null>(null)
 const VARIABLE_NAME = /^[a-z_]+$/
 
 const variableValueError = (value: string, originalValue = ''): string => {
@@ -285,6 +287,11 @@ function openEditDialog(variable: BuilderVariable): void {
 
 function openNewVariableDialog(): void {
   editingVariable.value = { value: '', name: '', desc: 'Custom variable' }
+}
+
+function confirmRemoveVariable(): void {
+  if (variableToRemove.value !== null) cms.removeCustomVariable(variableToRemove.value)
+  variableToRemove.value = null
 }
 
 function saveVariable(variable: BuilderVariable): void {
@@ -613,7 +620,10 @@ const presetColor = (s: CSSProperties): string => (s.color as string) || '#222'
               class="variable-card-delete"
               role="button"
               title="Remove variable"
-              @click.stop="cms.removeCustomVariable(variable.value)"
+              tabindex="0"
+              @click.stop="variableToRemove = variable.value"
+              @keydown.enter.stop.prevent="variableToRemove = variable.value"
+              @keydown.space.stop.prevent="variableToRemove = variable.value"
             >
               <Icon name="trash" :size="13" />
             </span>
@@ -621,6 +631,12 @@ const presetColor = (s: CSSProperties): string => (s.color as string) || '#222'
         </div>
       </div>
     </div>
+    <DeleteVariableDialog
+      v-if="variableToRemove !== null"
+      :value="variableToRemove"
+      @confirm="confirmRemoveVariable"
+      @close="variableToRemove = null"
+    />
     <EditVariableModal
       v-if="editingVariable"
       :variable="editingVariable"

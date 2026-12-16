@@ -54,6 +54,7 @@ watch(
     }
 
     const rect = realElement.getBoundingClientRect()
+    const viewport = realElement.closest('.canvas-scroll')?.getBoundingClientRect()
 
     // fixed = viewport-relative, same coord space as getBoundingClientRect() — no
     // scroll/ancestor-offset math needed, so host page margin/padding can't skew it
@@ -63,6 +64,9 @@ watch(
       top: `${rect.top}px`,
       width: `${rect.width}px`,
       height: `${rect.height}px`,
+      ...(viewport && {
+        clipPath: `inset(${viewport.top - rect.top}px ${rect.right - viewport.right}px ${rect.bottom - viewport.bottom}px ${viewport.left - rect.left}px)`,
+      }),
       pointerEvents: 'none',
       zIndex: 9999,
     }

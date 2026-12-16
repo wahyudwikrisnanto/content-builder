@@ -9,6 +9,68 @@ beforeEach(() => {
   cms.deleteAll()
 })
 
+describe('custom variable rename', () => {
+  it('updates exact tokens in nested elements and undoes and redoes both changes', () => {
+    cms.resetState()
+    const frame = CmsFactories.frame(0, 0)
+    const child = CmsFactories.text(0, 0)
+    child.parentId = frame.id
+    child.content = '{{a}} {{a}} {{a_other}}'
+    cms.addElement(frame)
+    cms.addElement(child)
+    cms.addCustomVariable({ value: 'a', name: 'A', desc: 'Custom variable' })
+    cms.updateCustomVariable('a', { value: 'b', name: 'B', desc: 'Custom variable' })
+    expect(cms.state.elements.find((element) => element.id === child.id)?.content).toBe('{{b}} {{b}} {{a_other}}')
+    cms.undo()
+    expect(cms.state.customVariables[0].value).toBe('a')
+    expect(cms.state.elements.find((element) => element.id === child.id)?.content).toBe('{{a}} {{a}} {{a_other}}')
+    cms.redo()
+    expect(cms.state.customVariables[0].value).toBe('b')
+    expect(cms.state.elements.find((element) => element.id === child.id)?.content).toBe('{{b}} {{b}} {{a_other}}')
+  })
+})
+
+describe('custom variable deletion', () => {
+  it('removes newly empty text elements and restores them on undo', () => {
+    cms.resetState()
+    const frame = CmsFactories.frame(0, 0)
+    const child = CmsFactories.text(0, 0)
+    child.parentId = frame.id
+    child.content = ' {{a}} '
+    cms.addElement(frame)
+    cms.addElement(child)
+    cms.addCustomVariable({ value: 'a', name: 'A', desc: 'Custom variable' })
+    cms.removeCustomVariable('a')
+    expect(cms.state.elements.some((element) => element.id === child.id)).toBe(false)
+    expect(cms.state.elements.some((element) => element.id === frame.id)).toBe(true)
+    cms.undo()
+    expect(cms.state.elements.find((element) => element.id === child.id)?.content).toBe(' {{a}} ')
+    expect(cms.state.customVariables[0].value).toBe('a')
+    cms.redo()
+    expect(cms.state.elements.some((element) => element.id === child.id)).toBe(false)
+  })
+
+  it('removes exact tokens in nested content and restores them on undo and redo', () => {
+    cms.resetState()
+    const frame = CmsFactories.frame(0, 0)
+    const child = CmsFactories.text(0, 0)
+    child.parentId = frame.id
+    child.content = '{{a}} / {{a}} / {{a_other}}'
+    cms.addElement(frame)
+    cms.addElement(child)
+    cms.addCustomVariable({ value: 'a', name: 'A', desc: 'Custom variable' })
+    cms.removeCustomVariable('a')
+    expect(cms.state.customVariables).toEqual([])
+    expect(cms.state.elements.find((element) => element.id === child.id)?.content).toBe(' /  / {{a_other}}')
+    cms.undo()
+    expect(cms.state.customVariables[0].value).toBe('a')
+    expect(cms.state.elements.find((element) => element.id === child.id)?.content).toBe('{{a}} / {{a}} / {{a_other}}')
+    cms.redo()
+    expect(cms.state.customVariables).toEqual([])
+    expect(cms.state.elements.find((element) => element.id === child.id)?.content).toBe(' /  / {{a_other}}')
+  })
+})
+
 describe('move — parent-relative coordinates', () => {
   it('does not shift a frame child when the frame itself moves', () => {
     const frame = CmsFactories.frame(100, 100)

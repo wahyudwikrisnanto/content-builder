@@ -157,8 +157,8 @@ export interface CmsState {
   canvasHeight: number
   zoom: number
   sidebarTab: SidebarTab
-  history: CmsElement[][]
-  future: CmsElement[][]
+  history: { elements: CmsElement[]; customVariables: BuilderVariable[] }[]
+  future: { elements: CmsElement[]; customVariables: BuilderVariable[] }[]
   guides: Guide[]
   fullscreen: boolean
   flexibleHeight: boolean
