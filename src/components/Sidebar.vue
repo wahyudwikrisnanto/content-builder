@@ -8,12 +8,12 @@ import { CmsFactories } from '../composables/factories'
 import Icon from '../icons/Icon.vue'
 import DragItem from './DragItem.vue'
 import CanvasContextMenu from './CanvasContextMenu.vue'
+import EditVariableModal from './EditVariableModal.vue'
 import type { ContextMenuItem } from './CanvasContextMenu.vue'
 import {
   buildElementContextItems,
   runElementContextAction,
 } from '../composables/useElementContextMenu'
-import { VARIABLE_TYPES } from '../types'
 import type {
   BuilderVariable,
   CmsElement,
@@ -21,7 +21,6 @@ import type {
   FactoryKey,
   SidebarTab,
   SidebarSection,
-  VariableType,
 } from '../types'
 
 const cms = useCms()
@@ -264,53 +263,36 @@ const allVariables = computed<BuilderVariable[]>(() => [
   ...(config.variables ?? []),
   ...cms.state.customVariables,
 ])
-const newVariableValue = ref('')
-const newVariableLabel = ref('')
-const newVariableType = ref<VariableType>('text')
-const editingVariableValue = ref<string | null>(null)
+const editingVariable = ref<BuilderVariable | null>(null)
 const VARIABLE_NAME = /^[a-z_]+$/
 
-const newVariableError = computed(() => {
-  const value = newVariableValue.value.trim()
-  if (!value) return ''
-  if (!VARIABLE_NAME.test(value)) return 'Use lowercase letters and underscores only'
-  const clash = allVariables.value.some((variable) => variable.value === value)
-  return clash && value !== editingVariableValue.value ? 'Already exists' : ''
-})
+const variableValueError = (value: string, originalValue = ''): string => {
+  const trimmed = value.trim()
+  if (!trimmed) return ''
+  if (!VARIABLE_NAME.test(trimmed)) return 'Use lowercase letters and underscores only'
+  return allVariables.value.some((variable) => variable.value === trimmed && trimmed !== originalValue)
+    ? 'Already exists'
+    : ''
+}
 
 function isCustomVariable(value: string): boolean {
   return cms.state.customVariables.some((variable) => variable.value === value)
 }
 
-function resetVariableForm(): void {
-  editingVariableValue.value = null
-  newVariableValue.value = ''
-  newVariableLabel.value = ''
-  newVariableType.value = 'text'
+function openEditDialog(variable: BuilderVariable): void {
+  editingVariable.value = { ...variable }
 }
 
-function editVariable(variable: BuilderVariable): void {
-  editingVariableValue.value = variable.value
-  newVariableValue.value = variable.value
-  newVariableLabel.value = variable.name
-  newVariableType.value = variable.type ?? 'text'
+function openNewVariableDialog(): void {
+  editingVariable.value = { value: '', name: '', desc: 'Custom variable' }
 }
 
-function submitVariable(): void {
-  if (newVariableError.value) return
-  const value = newVariableValue.value.trim()
-  if (!value) return
-  const variable: BuilderVariable = {
-    value,
-    name: newVariableLabel.value.trim() || value,
-    desc: 'Custom variable',
-    type: newVariableType.value,
-  }
-  const saved = editingVariableValue.value
-    ? cms.updateCustomVariable(editingVariableValue.value, variable)
+function saveVariable(variable: BuilderVariable): void {
+  if (variableValueError(variable.value, editingVariable.value?.value)) return
+  const saved = editingVariable.value.value
+    ? cms.updateCustomVariable(editingVariable.value.value, variable)
     : cms.addCustomVariable(variable)
-  if (!saved) return
-  resetVariableForm()
+  if (saved) editingVariable.value = null
 }
 
 function insertVariable(variable: BuilderVariable): void {
@@ -593,67 +575,10 @@ const presetColor = (s: CSSProperties): string => (s.color as string) || '#222'
       </div>
 
       <div v-else-if="cms.state.sidebarTab === 'variables'">
-        <form class="variable-add" @submit.prevent="submitVariable">
-          <div class="variable-add-title">
-            {{ editingVariableValue ? 'Edit variable' : 'New variable' }}
-          </div>
-          <label class="variable-field">
-            <span class="variable-field-label">Value</span>
-            <input
-              v-model="newVariableValue"
-              :class="['variable-field-input', { invalid: newVariableError }]"
-              type="text"
-              placeholder="customer_name"
-              autocomplete="off"
-              spellcheck="false"
-            />
-            <span v-if="newVariableError" class="variable-field-error">{{ newVariableError }}</span>
-          </label>
-          <label class="variable-field">
-            <span class="variable-field-label">Name</span>
-            <input
-              v-model="newVariableLabel"
-              class="variable-field-input"
-              type="text"
-              placeholder="Customer name"
-              autocomplete="off"
-            />
-          </label>
-          <div class="variable-field">
-            <span class="variable-field-label">Type</span>
-            <div class="variable-type-group" role="radiogroup">
-              <button
-                v-for="type in VARIABLE_TYPES"
-                :key="type"
-                type="button"
-                role="radio"
-                :aria-checked="newVariableType === type"
-                :class="['variable-type-option', { active: newVariableType === type }]"
-                @click="newVariableType = type"
-              >
-                {{ type }}
-              </button>
-            </div>
-          </div>
-          <div class="variable-add-actions">
-            <button
-              class="variable-add-submit"
-              type="submit"
-              :disabled="!newVariableValue.trim() || !!newVariableError"
-            >
-              <Icon :name="editingVariableValue ? 'check' : 'plus'" :size="14" />
-              {{ editingVariableValue ? 'Save variable' : 'Add variable' }}
-            </button>
-            <button
-              v-if="editingVariableValue"
-              class="variable-add-cancel"
-              type="button"
-              @click="resetVariableForm"
-            >
-              Cancel
-            </button>
-          </div>
-        </form>
+        <button class="variable-add-submit variable-add-trigger" type="button" @click="openNewVariableDialog">
+          <Icon name="plus" :size="14" />
+          Add variable
+        </button>
         <div v-if="!allVariables.length" class="empty-panel">
           <Icon name="braces" :size="28" :style="{ opacity: 0.3 }" />
           <p>No variables yet</p>
@@ -674,8 +599,11 @@ const presetColor = (s: CSSProperties): string => (s.color as string) || '#222'
               v-if="isCustomVariable(variable.value)"
               class="variable-card-edit"
               role="button"
+              tabindex="0"
               title="Edit variable"
-              @click.stop="editVariable(variable)"
+              @click.stop="openEditDialog(variable)"
+              @keydown.enter.stop.prevent="openEditDialog(variable)"
+              @keydown.space.stop.prevent="openEditDialog(variable)"
             >
               <Icon name="edit" :size="13" />
             </span>
@@ -692,6 +620,13 @@ const presetColor = (s: CSSProperties): string => (s.color as string) || '#222'
         </div>
       </div>
     </div>
+    <EditVariableModal
+      v-if="editingVariable"
+      :variable="editingVariable"
+      :existing-values="cms.state.customVariables.map((variable) => variable.value)"
+      @save="saveVariable"
+      @close="editingVariable = null"
+    />
     <CanvasContextMenu
       v-if="contextMenu && contextItems.length"
       :x="contextMenu.x"
