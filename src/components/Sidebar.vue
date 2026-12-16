@@ -288,9 +288,10 @@ function openNewVariableDialog(): void {
 }
 
 function saveVariable(variable: BuilderVariable): void {
-  if (variableValueError(variable.value, editingVariable.value?.value)) return
-  const saved = editingVariable.value.value
-    ? cms.updateCustomVariable(editingVariable.value.value, variable)
+  const current = editingVariable.value
+  if (!current || variableValueError(variable.value, current.value)) return
+  const saved = current.value
+    ? cms.updateCustomVariable(current.value, variable)
     : cms.addCustomVariable(variable)
   if (saved) editingVariable.value = null
 }
